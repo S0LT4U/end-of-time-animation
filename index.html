@@ -523,7 +523,7 @@ const q = new URLSearchParams(location.search); let fixedT = q.has("t") ? parseF
 window.__setT = v => { fixedT = v; };
 // Shared copies stream the sound from YouTube's own player; a local copy plays the audio file beside it.
 const USE_YT = q.has("yt") || (location.protocol !== "file:" && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname));
-let yt = null, ytReady = false, ytV = 0, ytStamp = 0;
+let yt = null, ytReady = false, ytV = 0, ytStamp = 0, ytGood = 0;
 if (USE_YT) {
   document.getElementById("ytwrap").style.display = "block";
   window.onYouTubeIframeAPIReady = () => { yt = new YT.Player("yt", { videoId: "hhhp8UYyDSQ", width: 260, height: 200,
@@ -531,8 +531,9 @@ if (USE_YT) {
   const sc = document.createElement("script"); sc.src = "https://www.youtube.com/iframe_api"; document.head.appendChild(sc);
 } else au.src = "audio.m4a";
 function ytNow() { // the player reports time in steps, so glide between reports
-  const v = yt.getCurrentTime() || 0, n = performance.now(); if (v !== ytV) { ytV = v; ytStamp = n; }
-  return yt.getPlayerState() === 1 ? Math.min(DUR, ytV + Math.min(0.5, (n - ytStamp) / 1000)) : v;
+  const st = yt.getPlayerState(); if (st === -1) return ytGood; // not started, or an advert is showing: hold still
+  const v = yt.getCurrentTime() || 0, n = performance.now(); if (v !== ytV) { ytV = v; ytStamp = n; } ytGood = v;
+  return st === 1 ? Math.min(DUR, ytV + Math.min(0.5, (n - ytStamp) / 1000)) : v;
 }
 au.addEventListener("error", () => { noAudio = true; });
 // A plain static server may not support seeking inside the file, so over http load it whole first.
