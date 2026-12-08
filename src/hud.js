@@ -99,9 +99,10 @@ export function drawHud(camera, size, dpr) {
     const [kt, s] = WORDS[i], p = (t - kt) / 5; if (p < 0 || p > 1) continue;
     const slot = i % 6, side = slot % 2 ? 1 : -1, row = slot >> 1, rx = W * (0.27 + 0.13 * hash(i * 3 + 1)), big = 15 + 20 * hash(i * 3 + 2) * Math.min(1, 14 / s.length + 0.35);
     let x = cx + side * rx + side * p * 26, y = H * (0.22 + row * 0.17 + 0.09 * hash(i * 3 + 3)) - p * 14;
+    if (W < 620) { x = cx + side * W * 0.22; y = H * (row === 1 ? 0.26 : row ? 0.62 : 0.2) + 22 * (i % 2); }
     if (W >= 620) x = Math.max(x, W * 0.065 + 150); // keep clear of the tower map
     if (x > W - 300 && y < 236) y = 236 + 40 * hash(i); // keep clear of the video player
-    text(s, x, y, big, isHost(kt) ? HOSTC : [190, 210, 255], Math.pow(Math.sin(Math.PI * p), 0.6) * 0.42, "center", 200, 1.5);
+    text(s, x, y, W < 620 ? Math.min(big, 17) : big, isHost(kt) ? HOSTC : [190, 210, 255], Math.pow(Math.sin(Math.PI * p), 0.6) * 0.42, "center", 200, 1.5);
   }
 
   tower(t, f, F.el, sst(35, 43, t) * (1 - sst(804, 810, t)));
@@ -115,10 +116,12 @@ export function drawHud(camera, size, dpr) {
 
   // title card
   const ta = 1 - sst(42, 48, t);
-  if (ta > 0) { const ty = H * 0.17, ts = clamp(W / 26, 26, 52);
-    text("A walk to the end of time", cx, ty, ts, WHITE, ta, "center", 200, 1.5);
-    text(GUESTN.toUpperCase() + "   ×   " + HOSTN.toUpperCase(), cx, ty + ts * 0.95, 14, GOLD, ta, "center", 600, 3.5);
-    text("an unofficial animation of their conversation on The Diary Of A CEO", cx, ty + ts * 0.95 + 24, 13, SOFT, ta); }
+  const nar = W < 620;
+  if (ta > 0) { const ty = H * (nar ? 0.24 : 0.17), ts = clamp(W / 26, nar ? 22 : 26, 52);
+    text("A walk to the end of time", cx, ty, ts, WHITE, ta, "center", 200, nar ? 0.5 : 1.5);
+    text(GUESTN.toUpperCase() + "   ×   " + HOSTN.toUpperCase(), cx, ty + ts * 0.95 + (nar ? 4 : 0), nar ? 11 : 14, GOLD, ta, "center", 600, nar ? 1.5 : 3.5);
+    if (nar) wrap("an unofficial animation of their conversation on The Diary Of A CEO", cx, ty + ts * 0.95 + 26, 12, W * 0.86, SOFT, ta);
+    else text("an unofficial animation of their conversation on The Diary Of A CEO", cx, ty + ts * 0.95 + 24, 13, SOFT, ta); }
 
   // end credits
   if (t > 806) { const ns = clamp(W / 30, 22, 44), p = sst(808, 811, t), p2 = sst(810, 813, t); let y = H * 0.14;
@@ -126,32 +129,34 @@ export function drawHud(camera, size, dpr) {
     text("of the clip, not the universe", cx, y += ns * 1.2, 14, SOFT, sst(806, 808, t));
     y = H * 0.66;
     text("A CONVERSATION BETWEEN", cx, y, 11, SOFT, p, "center", 600, 3);
-    text(GUESTN + "   ·   " + HOSTN, cx, y += 34, 24, WHITE, p, "center", 300);
-    text("physicist, author of Until the End of Time        host of The Diary Of A CEO", cx, y += 30, 12, SOFT, p2);
-    text("Every idea and word is theirs. Unofficial fan animation: motion follows their voices, scenes follow the transcript.", cx, y += 30, 12, [130, 144, 180], sst(812, 815, t)); }
+    text(GUESTN + "   ·   " + HOSTN, cx, y += 34, nar ? 18 : 24, WHITE, p, "center", 300);
+    if (nar) { wrap("physicist, author of Until the End of Time · host of The Diary Of A CEO", cx, y += 28, 11, W * 0.9, SOFT, p2); y += 16; }
+    else text("physicist, author of Until the End of Time        host of The Diary Of A CEO", cx, y += 30, 12, SOFT, p2);
+    wrap("Every idea and word is theirs. Unofficial fan animation: motion follows their voices, scenes follow the transcript.", cx, y += 30, nar ? 11 : 12, W * 0.9, [130, 144, 180], sst(812, 815, t)); }
 
   // floor badge
   if (t > 76 && t < 806) {
     const ff = Math.round(f), ba = sst(76, 78, t) * (1 - sst(803, 806, t));
     const badge = f > 100.5 ? "BEYOND THE TOP" : "FLOOR " + ff;
     const yrs = f > 100.5 ? "more than 10" + sup(100) + " years" : ff === 10 ? "10" + sup(10) + " years · today" : "10" + sup(ff) + " years after the Big Bang";
-    text(badge, cx, H * 0.075, 16, GOLD, ba, "center", 600, 5);
-    text(yrs, cx, H * 0.075 + 24, 15, [205, 216, 242], ba);
+    const by = nar ? 76 : H * 0.075;
+    text(badge, cx, by, nar ? 13 : 16, GOLD, ba, "center", 600, nar ? 3 : 5);
+    text(yrs, cx, by + (nar ? 19 : 24), nar ? 12 : 15, [205, 216, 242], ba);
   }
 
   // caption
   let cap = "", ct = 0; for (const c of CAPS) if (t >= c[0]) { cap = c[1]; ct = c[0]; }
-  if (cap) wrap(cap, cx, H - 112, clamp(W / 68, 15, 20), Math.min(W * 0.6, 780), [226, 233, 250], sst(ct, ct + 0.8, t));
+  if (cap) wrap(cap, cx, H - (nar ? 128 : 112), nar ? 14 : clamp(W / 68, 15, 20), nar ? W * 0.9 : Math.min(W * 0.6, 780), [226, 233, 250], sst(ct, ct + 0.8, t));
 
   // voice ribbon with the two names
-  const rw = Math.min(W * 0.4, 620), ry = H - 30, n = 110;
+  const rw = nar ? W * 0.42 : Math.min(W * 0.4, 620), ry = H - 30, n = 110;
   for (let i = -n; i <= n; i++) {
     const tt = t + i / FPS * 1.5; if (tt < 0) continue;
     const v = envAt("full", tt, 1), c = isHost(tt) ? HOSTC : GUESTC, h = 1 + v * 18;
     g.globalAlpha = (1 - Math.abs(i) / n) * (i > 0 ? 0.3 : 0.9); g.fillStyle = rgb(c); g.fillRect(cx + i * (rw / (2 * n)), ry - h, Math.max(1, rw / (2 * n) - 1), h * 2);
   }
   g.globalAlpha = 0.85; g.fillStyle = "#fff"; g.fillRect(cx - 0.5, ry - 22, 1, 44);
-  text(HOSTN, cx - rw / 2 - 14, ry, 12, HOSTC, host ? 1 : 0.4, "right", host ? 600 : 400);
-  text(GUESTN, cx + rw / 2 + 14, ry, 12, GUESTC, host ? 0.4 : 1, "left", host ? 400 : 600);
+  text(HOSTN, cx - rw / 2 - (nar ? 6 : 14), ry, nar ? 10 : 12, HOSTC, host ? 1 : 0.4, "right", host ? 600 : 400);
+  text(GUESTN, cx + rw / 2 + (nar ? 6 : 14), ry, nar ? 10 : 12, GUESTC, host ? 0.4 : 1, "left", host ? 400 : 600);
   g.globalAlpha = 1;
 }

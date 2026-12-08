@@ -13,9 +13,18 @@ function ytNow() { // the player reports time in steps, so glide between reports
 }
 export const now = () => fixedT !== null ? fixedT : ytReady ? ytNow() : 0;
 export const playing = () => ytReady && yt.getPlayerState() === 1;
+// Phones only let the video player itself start sound, so a tap on our own button may do nothing.
+// If nothing moves shortly after asking, point the viewer at the player instead.
+let tapTimer = 0;
+function startMsg(html, show = true) { const el = document.getElementById("start"); el.firstElementChild.innerHTML = html; el.style.display = show ? "flex" : "none"; }
+function tapHint(on) { document.body.classList.toggle("needtap", on); if (on) startMsg("Tap the video " + (innerWidth < 700 ? "above" : "at the top right") + " to start"); }
 export function toggle() {
-  document.getElementById("start").style.display = "none"; fixedT = null;
-  if (ytReady) (yt.getPlayerState() === 1 ? yt.pauseVideo() : yt.playVideo());
+  fixedT = null;
+  if (!ytReady) { startMsg("Loading the player…"); return; }
+  if (yt.getPlayerState() === 1) { yt.pauseVideo(); return; }
+  const before = yt.getCurrentTime() || 0; yt.playVideo(); startMsg("", false);
+  clearTimeout(tapTimer); tapTimer = setTimeout(() => { const s = yt.getPlayerState(), moved = Math.abs((yt.getCurrentTime() || 0) - before) > 0.2;
+    if (s !== 1 && s !== 3 && !moved) tapHint(true); }, 1800);
 }
 export function setT(v) {
   v = clamp(v, 0, DUR); fixedT = null;
@@ -26,7 +35,8 @@ export function initClock() {
   const btn = document.getElementById("play"), seek = document.getElementById("seek"), timeEl = document.getElementById("time"),
     startEl = document.getElementById("start"), credBtn = document.getElementById("credbtn"), credEl = document.getElementById("credits");
   window.onYouTubeIframeAPIReady = () => { yt = new YT.Player("yt", { videoId: "hhhp8UYyDSQ", width: 260, height: 200,
-    playerVars: { playsinline: 1, rel: 0 }, events: { onReady: () => { ytReady = true; window.__yt = yt; } } }); };
+    playerVars: { playsinline: 1, rel: 0 }, events: { onReady: () => { ytReady = true; window.__yt = yt; if (document.getElementById("start").style.display !== "none" && fixedT === null) startMsg("&#9654;&nbsp; Play"); },
+      onStateChange: ev => { if (ev.data === 1 || ev.data === 3) { clearTimeout(tapTimer); tapHint(false); startMsg("", false); } } } }); };
   const sc = document.createElement("script"); sc.src = "https://www.youtube.com/iframe_api"; document.head.appendChild(sc);
   credBtn.addEventListener("click", () => { const on = credEl.style.display !== "block"; credEl.style.display = on ? "block" : "none"; credBtn.setAttribute("aria-expanded", on); });
   btn.addEventListener("click", toggle); startEl.addEventListener("click", toggle);
